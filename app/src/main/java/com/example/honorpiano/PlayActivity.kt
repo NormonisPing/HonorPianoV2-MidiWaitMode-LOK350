@@ -63,17 +63,16 @@ class PlayActivity : AppCompatActivity() {
             btnWaitMode.text = if (isWait) "模式: 自由" else "模式: 等弹"
         }
 
-        btnMidiPerm.setOnClickListener {
-            midiBridge.requestPermission()
-        }
-
+        btnMidiPerm.setOnClickListener { midiBridge.requestPermission() }
         findViewById<Button>(R.id.btn_play_pause).setOnClickListener { waterfallView.togglePlayPause() }
+
         btnSpeed.setOnClickListener {
             speedIndex = (speedIndex + 1) % speeds.size
             val sp = speeds[speedIndex]
             waterfallView.speedMultiplier = sp
             btnSpeed.text = "速度: ${sp}x"
         }
+
         btnHand.setOnClickListener {
             handMode = (handMode + 1) % 3
             waterfallView.handMode = handMode
@@ -83,17 +82,20 @@ class PlayActivity : AppCompatActivity() {
                 else -> "声部: 双手"
             }
         }
+
         btnHandsOverlay.setOnClickListener {
             handsOverlayOn = !handsOverlayOn
             waterfallView.showHandsOverlay = handsOverlayOn
             btnHandsOverlay.text = if (handsOverlayOn) "手形: 开" else "手形: 关"
             waterfallView.invalidate()
         }
+
         btnZoom.setOnClickListener {
             full88Keys = !full88Keys
             waterfallView.setFull88Keys(full88Keys)
             btnZoom.text = if (full88Keys) "键盘: 88键" else "键盘: 37键"
         }
+
         findViewById<Button>(R.id.btn_back_list).setOnClickListener { finish() }
 
         midiBridge = UsbMidiBridge(
