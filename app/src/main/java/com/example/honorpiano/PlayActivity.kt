@@ -17,7 +17,7 @@ class PlayActivity : AppCompatActivity() {
     private lateinit var btnHandsOverlay: Button
     private lateinit var btnZoom: Button
 
-    private val synthEngine = PianoSynthEngine()
+    private lateinit var synthEngine: PianoSynthEngine
     private lateinit var midiBridge: UsbMidiBridge
 
     private val speeds = floatArrayOf(1.0f, 0.75f, 0.5f)
@@ -37,6 +37,7 @@ class PlayActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tv_song_info).text = "${song.title} · ${song.artist} (${song.key})"
         tvHud = findViewById(R.id.tv_hud)
         waterfallView = findViewById(R.id.waterfall_view)
+        synthEngine = PianoSynthEngine(this)
 
         btnWaitMode = findViewById(R.id.btn_wait_mode)
         btnMidiPerm = findViewById(R.id.btn_midi_perm)
@@ -45,10 +46,10 @@ class PlayActivity : AppCompatActivity() {
         btnHandsOverlay = findViewById(R.id.btn_hands_overlay)
         btnZoom = findViewById(R.id.btn_zoom)
 
-        waterfallView.onHudUpdate = { hit, combo, acc, feedback, latencyMs ->
+        waterfallView.onHudUpdate = { score, hit, combo, maxCombo, acc, feedback ->
             runOnUiThread {
-                val modeText = if (waterfallView.playMode == PianoWaterfallView.PlayMode.WAIT_MODE) "等弹模式" else "自由跟弹"
-                tvHud.text = "$modeText · $feedback | 命中 $hit | 连击 $combo | 准确率 $acc% | 间隔 ${latencyMs}ms"
+                val modeText = if (waterfallView.playMode == PianoWaterfallView.PlayMode.WAIT_MODE) "等弹" else "自由"
+                tvHud.text = "[$modeText] 得分: $score | 连击: $combo (最高$maxCombo) | 命中: $hit | 准确率: $acc% · $feedback"
             }
         }
 
@@ -103,9 +104,9 @@ class PlayActivity : AppCompatActivity() {
                     btnMidiPerm.text = label
                 }
             },
-            onNoteEvent = { pitch, noteOn, velocity, ts ->
+            onNoteEvent = { pitch, noteOn, velocity, _ ->
                 runOnUiThread {
-                    waterfallView.handleHardwareMidiNote(pitch, noteOn, velocity, ts)
+                    waterfallView.handleUserNoteInput(pitch, noteOn, velocity, playLocalSound = false)
                 }
             }
         )
@@ -120,11 +121,29 @@ class PlayActivity : AppCompatActivity() {
             waterfallView.togglePlayPause()
             return true
         }
+        val testPitch = when (keyCode) {
+            KeyEvent.KEYCODE_1 -> 60
+            KeyEvent.KEYCODE_2 -> 62
+            KeyEvent.KEYCODE_3 -> 64
+            KeyEvent.KEYCODE_4 -> 65
+            KeyEvent.KEYCODE_5 -> 67
+            KeyEvent.KEYCODE_6 -> 69
+            KeyEvent.KEYCODE_7 -> 71
+            else -> null
+        }
+        if (testPitch != null) {
+            waterfallView.handleUserNoteInput(testPitch, true, 100, playLocalSound = true)
+            waterfallView.postDelayed({ waterfallView.handleUserNoteInput(testPitch, false) }, 180L)
+            return true
+        }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         midiBridge.unregister()
+        if (::synthEngine.isInitialized) {
+            synthEngine.release()
+        }
     }
 }
