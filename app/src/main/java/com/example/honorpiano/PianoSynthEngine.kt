@@ -67,7 +67,7 @@ class PianoSynthEngine {
         val h1 = if (isBass) 0.76 else if (isTreble) 0.82 else 0.66
         val h2 = if (isBass) 0.18 else if (isTreble) 0.14 else 0.22
         val h3 = if (isBass) 0.05 else if (isTreble) 0.04 else 0.08
-        val h4 = if (isBass) 0.01 else 0.0 else 0.04
+        val h4 = if (isBass) 0.01 else if (isTreble) 0.0 else 0.04
         val decayRate = if (isBass) 2.1 else if (isTreble) 4.6 else 3.0
 
         var prev = 0.0
